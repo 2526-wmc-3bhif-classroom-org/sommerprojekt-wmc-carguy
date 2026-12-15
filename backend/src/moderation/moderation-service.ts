@@ -43,7 +43,7 @@ export class ModerationService {
     private async moderateWithGemini(text: string, imageUrls?: string[]): Promise<{ safe: boolean; reason?: string; flaggedImages?: string[] }> {
         const apiKey = aiConfig.apiKey;
         const model = aiConfig.model || "gemini-1.5-flash";
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
 
         const prompt = `You are an AI content moderator for a car enthusiast forum.
 Analyze the provided text and images for toxic behavior: hate speech, slurs, harassment, sexual content, or graphic violence.
@@ -76,7 +76,10 @@ Text: "${text.replace(/"/g, '\\"')}"`;
 
         const response = await fetch(url, {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers: {
+                "Content-Type": "application/json",
+                "x-goog-api-key": apiKey
+            },
             body: JSON.stringify({
                 contents: [{ parts }],
                 generationConfig: { responseMimeType: "application/json" }
