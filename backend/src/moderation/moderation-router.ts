@@ -45,10 +45,38 @@ moderationRouter.get("/admin/moderation/settings", requireAdmin, (req, res) => {
 moderationRouter.post("/admin/moderation/settings", requireAdmin, (req: any, res) => {
     try {
         const { provider, model, apiKey, apiUrl } = req.body;
-        if (provider !== undefined) aiConfig.provider = String(provider).toLowerCase();
-        if (model !== undefined) aiConfig.model = String(model);
-        if (apiKey !== undefined) aiConfig.apiKey = String(apiKey);
-        if (apiUrl !== undefined) aiConfig.apiUrl = String(apiUrl);
+        const { DB } = require("../database");
+        const { encrypt } = require("../utils/crypto");
+        const db = DB.getInstance();
+
+        const upsertStmt = db.prepare(`
+            INSERT INTO SystemSetting (SettingKey, SettingValue)
+            VALUES (?, ?)
+            ON CONFLICT(SettingKey) DO UPDATE SET SettingValue = excluded.SettingValue
+        `);
+
+        if (provider !== undefined) {
+            const cleanProvider = String(provider).toLowerCase();
+            aiConfig.provider = cleanProvider;
+            upsertStmt.run("ai_provider", cleanProvider);
+        }
+        if (model !== undefined) {
+            const cleanModel = String(model);
+            aiConfig.model = cleanModel;
+            upsertStmt.run("ai_model", cleanModel);
+        }
+        if (apiUrl !== undefined) {
+            const cleanUrl = String(apiUrl);
+            aiConfig.apiUrl = cleanUrl;
+            upsertStmt.run("ai_api_url", cleanUrl);
+        }
+        if (apiKey !== undefined) {
+            const cleanKey = String(apiKey);
+            aiConfig.apiKey = cleanKey;
+            const encryptedKey = encrypt(cleanKey);
+            upsertStmt.run("ai_api_key", encryptedKey);
+        }
+
         res.json({
             message: "Settings updated",
             provider: aiConfig.provider,

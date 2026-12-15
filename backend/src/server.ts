@@ -11,6 +11,7 @@ import { garageRouter } from "./garage/garage-router";
 import { moderationRouter } from "./moderation/moderation-router";
 import { eventRouter } from "./event/event-router";
 import { DB } from "./database";
+import { loadAiConfigFromDb } from "./config";
 
 const app = express();
 app.use(express.json({ limit: '5mb' }));
@@ -31,6 +32,7 @@ const startServer = async () => {
     try {
         // Initialize and verify database connection on startup
         DB.getInstance();
+        loadAiConfigFromDb();
         console.log("Database connected successfully!");
 
         // 2. Start the Express listener

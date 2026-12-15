@@ -327,6 +327,13 @@ export class DB {
             ) strict;
         `);
 
+        connection.exec(`
+            create table if not exists SystemSetting (
+                SettingKey Text primary key,
+                SettingValue Text not null
+            ) strict;
+        `);
+
         // Seed default users (must be first — everything else needs FK to User)
         try {
             const userCount = connection.prepare("SELECT COUNT(*) as count FROM User").get() as { count: number } | undefined;
