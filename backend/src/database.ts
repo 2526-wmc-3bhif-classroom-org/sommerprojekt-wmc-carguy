@@ -334,7 +334,25 @@ export class DB {
             ) strict;
         `);
 
-        // Seed default users (must be first — everything else needs FK to User)
+        // Auto-seed database if empty (no users exist)
+        try {
+            const userCountRow = connection.prepare("SELECT COUNT(*) as count FROM User").get() as { count: number } | undefined;
+            if (!userCountRow || userCountRow.count === 0) {
+                console.log("Database is empty. Automatically seeding initial data...");
+                const seedPath = path.resolve(__dirname, "../seed.ts");
+                if (fs.existsSync(seedPath)) {
+                    const { execSync } = require("child_process");
+                    execSync(`npx tsx "${seedPath}"`, { cwd: path.resolve(__dirname, "..") });
+                    console.log("Database seeded successfully via auto-execution!");
+                } else {
+                    console.warn("seed.ts not found at:", seedPath);
+                }
+            }
+        } catch (autoSeedErr) {
+            console.error("Error during automatic database seeding:", autoSeedErr);
+        }
+
+        // Fallback: minimal inline seed if seed.ts did not populate the DB
         try {
             const userCount = connection.prepare("SELECT COUNT(*) as count FROM User").get() as { count: number } | undefined;
             if (!userCount || userCount.count === 0) {
